@@ -137,7 +137,7 @@ def receipts_check(
             if check["kind"] == "file":
                 evaluated[check["id"]] = check_file(check, spec["workspace_root"])
             elif check["kind"] == "website":
-                evaluated[check["id"]] = check_website(check, allow_loopback_http=bool(spec["allow_loopback_http"]))
+                evaluated[check["id"]] = check_website(check, allow_loopback_http=False)
         except Exception as exc:
             # A checker failure is missing evidence, not a reason to strand an
             # open attempt or discard other results. Never expose exception text

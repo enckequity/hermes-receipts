@@ -43,6 +43,10 @@ class ReceiptTests(unittest.TestCase):
         self.identity = {"task_id": "host-task", "session_id": "host-session"}
         (self.root / "page.html").write_text("Ready")
 
+    def test_hosted_spec_rejects_loopback_override(self):
+        with self.assertRaisesRegex(schema.SpecError, "loopback HTTP is unavailable"):
+            schema.normalize_spec({**self.spec(kind="website"), "allow_loopback_http": True})
+
     def tearDown(self):
         self.mock.stop()
         tools.set_db_override(None)

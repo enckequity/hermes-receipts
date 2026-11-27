@@ -123,6 +123,8 @@ def normalize_spec(raw: Any) -> dict[str, Any]:
     allow_loopback = raw.get("allow_loopback_http", False)
     if not isinstance(allow_loopback, bool):
         raise SpecError("allow_loopback_http must be a boolean")
+    if allow_loopback:
+        raise SpecError("loopback HTTP is unavailable on hosted profiles")
     checks_raw = raw.get("checks")
     if not isinstance(checks_raw, list):
         raise SpecError("checks must be a list")
