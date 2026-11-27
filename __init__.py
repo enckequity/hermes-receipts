@@ -58,7 +58,7 @@ _TOOLS = (
         {
             "spec": _obj(
                 "schema_version 1, task_id, absolute workspace_root, and 1-20 file/test/website checks. "
-                "allow_loopback_http opts this spec into loopback HTTP for a local demo."
+                "Website checks use public HTTPS only."
             ),
         },
         ["spec"],
