@@ -47,6 +47,10 @@ class ReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(schema.SpecError, "loopback HTTP is unavailable"):
             schema.normalize_spec({**self.spec(kind="website"), "allow_loopback_http": True})
 
+    def test_hosted_website_refuses_shared_address_space(self):
+        result = checks.url_refusal("https://100.64.0.1/", allow_loopback_http=False)
+        self.assertEqual(result, "non-public destination")
+
     def tearDown(self):
         self.mock.stop()
         tools.set_db_override(None)

@@ -318,6 +318,8 @@ def _address_refusal(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, *, schem
         return "loopback requires explicit local-demo opt-in over HTTP"
     if ip.is_private:
         return "private destination"
+    if not ip.is_global:
+        return "non-public destination"
     if scheme != "https":
         return "public targets must use HTTPS"
     return None
