@@ -304,7 +304,27 @@ def _host_shape_ok(host: str) -> bool:
     return bool(host) and all(part and len(part) <= 63 for part in host.split(".")) and " " not in host
 
 
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+_NAT64_LOCAL_USE = ipaddress.ip_network("64:ff9b:1::/48")
+_IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
+
+
+def _embedded_ipv4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """The IPv4 address a translated IPv6 form carries, if any (mapped, compatible, NAT64)."""
+    if ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    if ip in _NAT64_WELL_KNOWN or ip in _IPV4_COMPATIBLE:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return None
+
+
 def _address_refusal(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, *, scheme: str, allow_loopback_http: bool) -> str | None:
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip in _NAT64_LOCAL_USE:
+            return "private destination"
+        embedded = _embedded_ipv4(ip)
+        if embedded is not None and int(ip) > 1:
+            return _address_refusal(embedded, scheme=scheme, allow_loopback_http=allow_loopback_http)
     if ip.is_multicast or ip.is_unspecified or ip.is_reserved:
         return "disallowed destination"
     if getattr(ip, "is_site_local", False):

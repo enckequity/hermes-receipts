@@ -100,6 +100,12 @@ class WebsiteTests(unittest.TestCase):
     def test_private_metadata_credentials_query_and_schemes_refused(self):
         for url in ('http://169.254.169.254/','https://10.0.0.1/','https://[::1]/','file:///etc/passwd','https://user:password@example.com/','https://example.com/?token=secret','https://example.com:garbage/'):
             self.assertIsNotNone(checks.url_refusal(url,allow_loopback_http=True),url)
+    def test_nat64_and_translated_forms_of_private_addresses_refused(self):
+        for host in ('64:ff9b::a00:1','64:ff9b::7f00:1','64:ff9b::a9fe:a9fe','64:ff9b:1::1','::ffff:10.0.0.1','::10.0.0.1'):
+            self.assertIsNotNone(checks.url_refusal('https://[%s]/'%host,allow_loopback_http=True),host)
+            self.assertIsNotNone(checks._address_refusal(__import__('ipaddress').ip_address(host),scheme='https',allow_loopback_http=True),host)
+    def test_nat64_public_embedded_address_still_https_only(self):
+        self.assertIsNone(checks.url_refusal('https://[64:ff9b::808:808]/',allow_loopback_http=False))
     def test_pinned_resolution_rejects_private_address(self):
         with patch.object(checks,'_resolve_addresses',return_value=[(2,1,6,'',('10.0.0.1',443))]):
             result=checks.check_website({'url':'https://example.com/','expected_status':200,'contains':'Ready'},allow_loopback_http=False)
