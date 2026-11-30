@@ -329,6 +329,8 @@ def _address_refusal(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, *, schem
             return "non-public destination"
         embedded = _embedded_ipv4(ip)
         if embedded is not None:
+            # Deliberately stricter: the loopback HTTP opt-in is for plain IPv4/::1 demos only.
+            # Operator-specific NAT64 prefixes and ISATAP cannot be decoded without the prefix.
             inner = _address_refusal(embedded, scheme=scheme, allow_loopback_http=False)
             if inner:
                 return inner
