@@ -304,7 +304,34 @@ def _host_shape_ok(host: str) -> bool:
     return bool(host) and all(part and len(part) <= 63 for part in host.split(".")) and " " not in host
 
 
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+_NAT64_LOCAL_USE = ipaddress.ip_network("64:ff9b:1::/48")
+_IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
+
+
+def _embedded_ipv4(ip: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """The IPv4 address an IPv6 literal carries, so it gets the IPv4 checks too."""
+    if ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    if ip in _NAT64_WELL_KNOWN or (ip in _IPV4_COMPATIBLE and int(ip) > 1):
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    if ip.sixtofour is not None:
+        return ip.sixtofour
+    if ip.teredo is not None:
+        return ip.teredo[1]
+    return None
+
+
 def _address_refusal(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, *, scheme: str, allow_loopback_http: bool) -> str | None:
+    if isinstance(ip, ipaddress.IPv6Address):
+        # Local-use NAT64 (RFC 8215) places the IPv4 address by prefix length; never a public target.
+        if ip in _NAT64_LOCAL_USE:
+            return "non-public destination"
+        embedded = _embedded_ipv4(ip)
+        if embedded is not None:
+            inner = _address_refusal(embedded, scheme=scheme, allow_loopback_http=False)
+            if inner:
+                return inner
     if ip.is_multicast or ip.is_unspecified or ip.is_reserved:
         return "disallowed destination"
     if getattr(ip, "is_site_local", False):
