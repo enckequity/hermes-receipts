@@ -100,6 +100,24 @@ class WebsiteTests(unittest.TestCase):
     def test_private_metadata_credentials_query_and_schemes_refused(self):
         for url in ('http://169.254.169.254/','https://10.0.0.1/','https://[::1]/','file:///etc/passwd','https://user:password@example.com/','https://example.com/?token=secret','https://example.com:garbage/'):
             self.assertIsNotNone(checks.url_refusal(url,allow_loopback_http=True),url)
+    def test_embedded_ipv4_in_ipv6_literals_gets_the_ipv4_checks(self):
+        # The refusal must come from the carried IPv4 address, not from whatever the
+        # interpreter's IPv6 reserved list happens to cover in this Python version.
+        cases = (
+            ('64:ff9b::a9fe:a9fe', 'link-local or metadata destination'),
+            ('64:ff9b::0a00:0001', 'private destination'),
+            ('64:ff9b::7f00:1', 'loopback requires explicit local-demo opt-in over HTTP'),
+            ('::ffff:10.0.0.1', 'private destination'),
+            ('::a00:1', 'private destination'),
+            ('2002:a00:1::', 'private destination'),
+            ('2002:a9fe:a9fe::1', 'link-local or metadata destination'),
+            ('64:ff9b:1::a9fe:a9fe', 'non-public destination'),
+            ('64:ff9b:1:1::a00:1', 'non-public destination'),
+        )
+        for host, reason in cases:
+            ip = checks.ipaddress.ip_address(host)
+            self.assertEqual(checks._address_refusal(ip, scheme='https', allow_loopback_http=True), reason, host)
+            self.assertIsNotNone(checks.url_refusal('https://[%s]/' % host, allow_loopback_http=True), host)
     def test_pinned_resolution_rejects_private_address(self):
         with patch.object(checks,'_resolve_addresses',return_value=[(2,1,6,'',('10.0.0.1',443))]):
             result=checks.check_website({'url':'https://example.com/','expected_status':200,'contains':'Ready'},allow_loopback_http=False)
